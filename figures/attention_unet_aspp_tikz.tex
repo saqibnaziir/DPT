@@ -1,0 +1,108 @@
+% Standalone PGF/TikZ figure: Attention U-Net with ASPP
+\documentclass[tikz,border=5pt]{standalone}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\definecolor{encfill}{RGB}{232,241,251}
+\definecolor{encdraw}{RGB}{79,129,189}
+\definecolor{decfill}{RGB}{238,246,230}
+\definecolor{decdraw}{RGB}{127,186,39}
+\definecolor{asppfill}{RGB}{239,232,247}
+\definecolor{asppdraw}{RGB}{128,100,162}
+\definecolor{gatefill}{RGB}{255,242,230}
+\definecolor{gatedraw}{RGB}{247,150,70}
+\definecolor{headdraw}{gray}{0.55}
+\tikzset{
+  block/.style = {draw, rounded corners=2pt, minimum height=9mm, minimum width=26mm, align=center, font=\sffamily\bfseries\small},
+  enc/.style   = {block, fill=encfill, draw=encdraw},
+  dec/.style   = {block, fill=decfill, draw=decdraw},
+  aspp/.style  = {block, fill=asppfill, draw=asppdraw, minimum width=40mm},
+  gate/.style  = {block, fill=gatefill, draw=gatedraw, font=\sffamily\footnotesize, minimum width=28mm, minimum height=7mm},
+  io/.style    = {block, fill=white, draw=black!60, font=\sffamily\bfseries\small, minimum width=20mm},
+  head/.style  = {block, fill=white, draw=headdraw, minimum width=34mm},
+  flow/.style  = {-{Latex[length=3mm]}, line width=0.6pt},
+  flowup/.style= {-{Latex[length=3mm]}, line width=0.8pt, draw=green!60!black},
+  flowdn/.style= {-{Latex[length=3mm]}, line width=0.8pt, draw=blue!60!black},
+  skip/.style  = {dashed, -{Latex[length=3mm]}, draw=black!60, line width=0.6pt}
+}
+\begin{document}
+\begin{tikzpicture}[node distance=9mm and 14mm]
+  % Title
+  \node[font=\sffamily\bfseries\Large] (title) at (0,4.3) {Attention U-Net with Bottleneck ASPP for Nucleus Segmentation};
+  \node[font=\sffamily\small, text=black!70, below=1mm of title] {5-stage encoder (EfficientNet-B6 or Custom Residual+Dilated+SE) \textrightarrow\ ASPP \textrightarrow\ Attention-gated decoder};
+
+  % Layout coordinates
+  % Columns: input(-8), enc1(-5.5), enc2(-3), enc3(-0.5), enc4(2), enc5(4.5), aspp(7.3), dec cols (10.5, 12.8, 15.1, 17.4), head(19.6), out(21.5)
+
+  % Input
+  \node[io] (inp) at (-8, 0) {Input\\\scriptsize 1$\times$H$\times$W};
+
+  % Encoder blocks
+  \node[enc] (e1) at (-5.5, 0.4) {Stage 1\\\scriptsize ResidualBlock\\\scriptsize $f_1$};
+  \draw[flowdn] (inp.east) -- ++(6mm,0) |- (e1.west);
+
+  \node[enc, right=18mm of e1] (e2) {Stage 2\\\scriptsize MaxPool$\,2$ \textrightarrow\ Residual\\\scriptsize $f_2$};
+  \draw[flow] (e1.east) -- (e2.west);
+
+  \node[enc, right=18mm of e2] (e3) {Stage 3\\\scriptsize MaxPool$\,2$ \textrightarrow\ Residual\\\scriptsize $f_3$};
+  \draw[flow] (e2.east) -- (e3.west);
+
+  \node[enc, right=18mm of e3, yshift=-4mm] (e4) {Stage 4\\\scriptsize MaxPool$\,2$ \textrightarrow\ Residual\\\scriptsize dilation=2\\\scriptsize $f_4$};
+  \draw[flow] (e3.east) -- (e4.west);
+
+  \node[enc, right=18mm of e4, yshift=-3mm] (e5) {Stage 5\\\scriptsize MaxPool$\,2$ \textrightarrow\ Residual\\\scriptsize dilation=4 + SE\\\scriptsize $f_5$};
+  \draw[flow] (e4.east) -- (e5.west);
+
+  % ASPP
+  \node[aspp, right=18mm of e5] (aspp) {ASPP\\\scriptsize 1$\times$1, 3$\times$3 (r=6,12,18), GAP+1$\times$1\\\scriptsize concat \textrightarrow\ 1$\times$1 proj \textrightarrow\ ReLU \textrightarrow\ Dropout};
+  \draw[flow] (e5.east) -- (aspp.west);
+
+  % Decoder 4 stages
+  \node[dec, right=18mm of aspp, yshift=-3mm] (u1) {Up 1\\\scriptsize Deconv 2$\times$2, $s$=2\\\scriptsize + gated $f_4$};
+  \draw[flowup] (aspp.east) -- (u1.west);
+  \node[gate, above=2mm of u1] (g1) {Attention Gate (CBAM)};
+  \draw[skip] (e4.north) .. controls ($(e4.north)!0.5!(g1.west)+(0,10mm)$) .. (g1.west);
+  \node[dec, right=10mm of u1] (d1) {Dec Conv 1\\\scriptsize 3$\times$3 \textrightarrow\ BN \textrightarrow\ ReLU \textrightarrow\ Dropout};
+  \draw[flow] (u1.east) -- (d1.west);
+
+  \node[dec, right=14mm of d1, yshift=6mm] (u2) {Up 2\\\scriptsize $\uparrow 2$ + gated $f_3$};
+  \node[gate, above=2mm of u2] (g2) {Attention Gate (CBAM)};
+  \draw[skip] (e3.north) .. controls ($(e3.north)!0.5!(g2.west)+(0,10mm)$) .. (g2.west);
+  \draw[flowup] (d1.east) -- (u2.west);
+  \node[dec, right=10mm of u2] (d2) {Dec Conv 2\\\scriptsize 3$\times$3 \textrightarrow\ BN \textrightarrow\ ReLU \textrightarrow\ Dropout};
+  \draw[flow] (u2.east) -- (d2.west);
+
+  \node[dec, right=14mm of d2, yshift=6mm] (u3) {Up 3\\\scriptsize $\uparrow 2$ + gated $f_2$};
+  \node[gate, above=2mm of u3] (g3) {Attention Gate (CBAM)};
+  \draw[skip] (e2.north) .. controls ($(e2.north)!0.5!(g3.west)+(0,10mm)$) .. (g3.west);
+  \draw[flowup] (d2.east) -- (u3.west);
+  \node[dec, right=10mm of u3] (d3) {Dec Conv 3\\\scriptsize 3$\times$3 \textrightarrow\ BN \textrightarrow\ ReLU \textrightarrow\ Dropout};
+  \draw[flow] (u3.east) -- (d3.west);
+
+  \node[dec, right=14mm of d3, yshift=6mm] (u4) {Up 4\\\scriptsize $\uparrow 2$ + gated $f_1$};
+  \node[gate, above=2mm of u4] (g4) {Attention Gate (CBAM)};
+  \draw[skip] (e1.north) .. controls ($(e1.north)!0.5!(g4.west)+(0,10mm)$) .. (g4.west);
+  \draw[flowup] (d3.east) -- (u4.west);
+  \node[dec, right=10mm of u4] (d4) {Dec Conv 4\\\scriptsize 3$\times$3 \textrightarrow\ BN \textrightarrow\ ReLU \textrightarrow\ Dropout};
+  \draw[flow] (u4.east) -- (d4.west);
+
+  % Head and output
+  \node[head, right=10mm of d4] (head) {1$\times$1 Conv \textrightarrow\ 1 ch\\\scriptsize bilinear resize to H$\times$W};
+  \draw[flow] (d4.east) -- (head.west);
+  \node[io, right=10mm of head] (out) {Segmentation\\\scriptsize Nucleus mask};
+  \draw[flow] (head.east) -- (out.west);
+
+  % Encoder caption box
+  \node[draw=encdraw, fill=white, rounded corners=2pt, align=left, font=\sffamily\footnotesize, below=22mm of $(e3)!0.5!(aspp)$, inner sep=3mm] (encnote) {\textbf{Encoder options:}\newline
+  \quad\textbullet\ EfficientNet-B6 (1-ch input; ImageNet pretrained optional)\newline
+  \quad\textbullet\ Custom: Residual blocks with dilations (stage4 r=2, stage5 r=4) and SE in stage5\newline
+  Outputs: [$f_1,\ldots,f_5$] with decreasing spatial sizes; channels depend on encoder (e.g., [32,64,128,256,512])};
+
+  % Legend
+  \node[draw=headdraw, rounded corners=2pt, fill=white, below=6mm of encnote, inner sep=3mm, font=\sffamily\scriptsize, align=left] (legend) {\tikz{\node[enc, minimum width=8mm, minimum height=3mm]{};} Encoder\qquad
+  \tikz{\node[dec, minimum width=8mm, minimum height=3mm]{};} Decoder\qquad
+  \tikz{\node[aspp, minimum width=8mm, minimum height=3mm]{};} ASPP\qquad
+  \tikz{\node[gate, minimum width=8mm, minimum height=3mm]{};} Attention Gate (CBAM)\qquad
+  \tikz{\draw[skip] (0,0)--(8mm,0);} skip\qquad
+  \tikz{\draw[flowup] (0,0)--(8mm,0);} upsample $\times2$\qquad
+  \tikz{\draw[flowdn] (0,0)--(8mm,0);} downsample};
+\end{tikzpicture}
+\end{document}

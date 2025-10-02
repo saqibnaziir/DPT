@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="920" viewBox="0 0 1480 920">
+  <defs>
+    <style><![CDATA[
+      .title { font: 700 24px/1.2 Inter, Helvetica, Arial, sans-serif; fill: #111; }
+      .subtitle { font: 400 14px/1.3 Inter, Helvetica, Arial, sans-serif; fill: #444; }
+      .label { font: 600 12px/1.2 Inter, Helvetica, Arial, sans-serif; fill: #111; }
+      .small { font: 500 11px/1.2 Inter, Helvetica, Arial, sans-serif; fill: #222; }
+      .mono { font: 600 11px/1.2 Menlo, Consolas, monospace; fill: #000; }
+      .muted { fill: #666; font: 500 11px/1.2 Inter, Helvetica, Arial, sans-serif; }
+
+      .card { rx: 10; ry: 10; stroke-width: 1.2; }
+      .enc { fill: #e8f1fb; stroke: #4f81bd; }
+      .dec { fill: #eef6e6; stroke: #7fba27; }
+      .aspp { fill: #efe8f7; stroke: #8064a2; }
+      .gate { fill: #fff2e6; stroke: #f79646; }
+      .head { fill: #f6f6f6; stroke: #999; }
+      .input { fill: #f2f8ff; stroke: #2b6cb0; }
+      .output { fill: #fef7f7; stroke: #c53030; }
+
+      .branch { stroke-width: 1.5; }
+      .flow { stroke: #111; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .flow-skip { stroke: #999; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow-gray); }
+      .flow-up { stroke: #2f855a; stroke-width: 2; fill: none; marker-end: url(#arrow-green); }
+      .flow-down { stroke: #2b6cb0; stroke-width: 2; fill: none; marker-end: url(#arrow-blue); }
+
+      .legend { font: 500 11px Inter, Helvetica, Arial, sans-serif; }
+    ]]></style>
+
+    <linearGradient id="grad-enc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7fbff"/>
+      <stop offset="100%" stop-color="#e8f1fb"/>
+    </linearGradient>
+    <linearGradient id="grad-dec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7fff5"/>
+      <stop offset="100%" stop-color="#eef6e6"/>
+    </linearGradient>
+
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#111" />
+    </marker>
+    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#777" />
+    </marker>
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#2f855a" />
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#2b6cb0" />
+    </marker>
+
+    <!-- Symbols for ASPP branches -->
+    <g id="aspp-branch">
+      <rect x="0" y="0" width="72" height="18" rx="4" ry="4" class="card aspp"/>
+    </g>
+  </defs>
+
+  <!-- Title -->
+  <text x="740" y="40" text-anchor="middle" class="title">Attention U-Net with Bottleneck ASPP for Nucleus Segmentation</text>
+  <text x="740" y="64" text-anchor="middle" class="subtitle">5-stage encoder (EfficientNet-B6 or Custom Residual+Dilated+SE) → ASPP → Attention-gated decoder</text>
+
+  <!-- Input -->
+  <g transform="translate(40, 380)">
+    <rect x="0" y="0" width="120" height="100" class="card input"/>
+    <text x="60" y="30" text-anchor="middle" class="label">Input</text>
+    <text x="60" y="54" text-anchor="middle" class="small">1×H×W (grayscale)</text>
+  </g>
+
+  <!-- Encoder stages -->
+  <!-- Layout columns: enc1(200), enc2(360), enc3(520), enc4(680), enc5(840), ASPP(1000), decs(1160..1400) -->
+
+  <!-- Stage 1 -->
+  <g transform="translate(200, 320)">
+    <rect x="0" y="0" width="120" height="80" class="card enc" fill="url(#grad-enc)"/>
+    <text x="60" y="22" text-anchor="middle" class="label">Stage 1</text>
+    <text x="60" y="44" text-anchor="middle" class="small">ResidualBlock</text>
+    <text x="60" y="64" text-anchor="middle" class="mono">f1 ∈ ℝ^{C1×H×W}</text>
+  </g>
+  <path d="M160,430 L200,360" class="flow-down"/>
+
+  <!-- Stage 2 -->
+  <g transform="translate(360, 360)">
+    <rect x="0" y="0" width="120" height="80" class="card enc" fill="url(#grad-enc)"/>
+    <text x="60" y="22" text-anchor="middle" class="label">Stage 2</text>
+    <text x="60" y="44" text-anchor="middle" class="small">MaxPool2d ×2 → Residual</text>
+    <text x="60" y="64" text-anchor="middle" class="mono">f2 ∈ ℝ^{C2×H/2×W/2}</text>
+  </g>
+  <path d="M320,420 L360,400" class="flow"/>
+
+  <!-- Stage 3 -->
+  <g transform="translate(520, 400)">
+    <rect x="0" y="0" width="120" height="80" class="card enc" fill="url(#grad-enc)"/>
+    <text x="60" y="22" text-anchor="middle" class="label">Stage 3</text>
+    <text x="60" y="44" text-anchor="middle" class="small">MaxPool2d ×2 → Residual</text>
+    <text x="60" y="64" text-anchor="middle" class="mono">f3 ∈ ℝ^{C3×H/4×W/4}</text>
+  </g>
+  <path d="M480,420 L520,440" class="flow"/>
+
+  <!-- Stage 4 -->
+  <g transform="translate(680, 460)">
+    <rect x="0" y="0" width="120" height="90" class="card enc" fill="url(#grad-enc)"/>
+    <text x="60" y="24" text-anchor="middle" class="label">Stage 4</text>
+    <text x="60" y="48" text-anchor="middle" class="small">MaxPool2d ×2 → Residual</text>
+    <text x="60" y="70" text-anchor="middle" class="small">dilation=2</text>
+  </g>
+  <path d="M640,450 L680,505" class="flow"/>
+
+  <!-- Stage 5 (bottleneck encoder out) -->
+  <g transform="translate(840, 540)">
+    <rect x="0" y="0" width="120" height="100" class="card enc" fill="url(#grad-enc)"/>
+    <text x="60" y="24" text-anchor="middle" class="label">Stage 5</text>
+    <text x="60" y="48" text-anchor="middle" class="small">MaxPool2d ×2 → Residual</text>
+    <text x="60" y="70" text-anchor="middle" class="small">dilation=4, +SE</text>
+    <text x="60" y="92" text-anchor="middle" class="mono">f5 ∈ ℝ^{C5×H/16×W/16}</text>
+  </g>
+  <path d="M800,505 L840,590" class="flow"/>
+
+  <!-- ASPP bottleneck -->
+  <g transform="translate(1010, 530)">
+    <rect x="-10" y="0" width="160" height="120" class="card aspp"/>
+    <text x="70" y="22" text-anchor="middle" class="label">ASPP (rates 1,6,12,18 + GAP)</text>
+    <g transform="translate(8, 38)">
+      <use href="#aspp-branch"/>
+      <text x="36" y="13" text-anchor="middle" class="small">1×1</text>
+    </g>
+    <g transform="translate(8, 62)">
+      <use href="#aspp-branch"/>
+      <text x="36" y="13" text-anchor="middle" class="small">3×3 r=6</text>
+    </g>
+    <g transform="translate(8, 86)">
+      <use href="#aspp-branch"/>
+      <text x="36" y="13" text-anchor="middle" class="small">3×3 r=12</text>
+    </g>
+    <g transform="translate(88, 62)">
+      <use href="#aspp-branch"/>
+      <text x="36" y="13" text-anchor="middle" class="small">3×3 r=18</text>
+    </g>
+    <g transform="translate(88, 86)">
+      <use href="#aspp-branch"/>
+      <text x="36" y="13" text-anchor="middle" class="small">GAP 1×1</text>
+    </g>
+    <text x="70" y="116" text-anchor="middle" class="small">concat → 1×1 proj → ReLU → Dropout</text>
+  </g>
+  <path d="M960,590 L1000,590" class="flow"/>
+
+  <!-- Decoder pipeline (4 stages) -->
+  <!-- Up 1: to Stage 4 resolution -->
+  <g transform="translate(1200, 520)">
+    <rect x="0" y="0" width="130" height="90" class="card dec" fill="url(#grad-dec)"/>
+    <text x="65" y="22" text-anchor="middle" class="label">Up 1</text>
+    <text x="65" y="44" text-anchor="middle" class="small">ConvTranspose2d 2×2, s=2</text>
+    <text x="65" y="66" text-anchor="middle" class="small">→ attn-gated concat with f4</text>
+  </g>
+  <path d="M1140,590 L1200,565" class="flow-up"/>
+
+  <!-- Attention gate 1 (with CBAM) -->
+  <g transform="translate(1200, 460)">
+    <rect x="0" y="0" width="130" height="48" class="card gate"/>
+    <text x="65" y="18" text-anchor="middle" class="label">Attention Gate</text>
+    <text x="65" y="36" text-anchor="middle" class="small">(add → CBAM → Dropout → ψ)</text>
+  </g>
+  <path d="M740,505 C900,420 1180,440 1200,484" class="flow-skip"/>
+  <text x="920" y="440" class="muted">skip: f4</text>
+
+  <!-- Conv after concat 1 -->
+  <g transform="translate(1360, 520)">
+    <rect x="0" y="0" width="120" height="90" class="card dec" fill="url(#grad-dec)"/>
+    <text x="60" y="22" text-anchor="middle" class="label">Dec Conv 1</text>
+    <text x="60" y="44" text-anchor="middle" class="small">3×3 Conv → BN → ReLU</text>
+    <text x="60" y="66" text-anchor="middle" class="small">Dropout</text>
+  </g>
+  <path d="M1330,565 L1360,565" class="flow"/>
+
+  <!-- Up 2 -->
+  <g transform="translate(1200, 410)">
+    <rect x="0" y="0" width="130" height="80" class="card dec" fill="url(#grad-dec)"/>
+    <text x="65" y="22" text-anchor="middle" class="label">Up 2</text>
+    <text x="65" y="44" text-anchor="middle" class="small">↑2, concat with f3</text>
+  </g>
+  <path d="M1480,565 L1480,450" class="flow-up"/>
+
+  <!-- Attention gate 2 -->
+  <g transform="translate(1200, 358)">
+    <rect x="0" y="0" width="130" height="44" class="card gate"/>
+    <text x="65" y="18" text-anchor="middle" class="label">Attention Gate</text>
+    <text x="65" y="36" text-anchor="middle" class="small">(CBAM)</text>
+  </g>
+  <path d="M580,440 C860,360 1160,336 1200,372" class="flow-skip"/>
+  <text x="900" y="356" class="muted">skip: f3</text>
+
+  <!-- Dec Conv 2 -->
+  <g transform="translate(1360, 410)">
+    <rect x="0" y="0" width="120" height="80" class="card dec" fill="url(#grad-dec)"/>
+    <text x="60" y="22" text-anchor="middle" class="label">Dec Conv 2</text>
+    <text x="60" y="44" text-anchor="middle" class="small">3×3 → BN → ReLU → Dropout</text>
+  </g>
+  <path d="M1330,450 L1360,450" class="flow"/>
+
+  <!-- Up 3 -->
+  <g transform="translate(1200, 318)">
+    <rect x="0" y="0" width="130" height="70" class="card dec" fill="url(#grad-dec)"/>
+    <text x="65" y="20" text-anchor="middle" class="label">Up 3</text>
+    <text x="65" y="44" text-anchor="middle" class="small">↑2, concat with f2</text>
+  </g>
+  <path d="M1480,450 L1480,352" class="flow-up"/>
+
+  <!-- Attention gate 3 -->
+  <g transform="translate(1200, 276)">
+    <rect x="0" y="0" width="130" height="44" class="card gate"/>
+    <text x="65" y="18" text-anchor="middle" class="label">Attention Gate</text>
+    <text x="65" y="36" text-anchor="middle" class="small">(CBAM)</text>
+  </g>
+  <path d="M420,400 C720,320 1150,250 1200,294" class="flow-skip"/>
+  <text x="840" y="300" class="muted">skip: f2</text>
+
+  <!-- Dec Conv 3 -->
+  <g transform="translate(1360, 318)">
+    <rect x="0" y="0" width="120" height="70" class="card dec" fill="url(#grad-dec)"/>
+    <text x="60" y="20" text-anchor="middle" class="label">Dec Conv 3</text>
+    <text x="60" y="44" text-anchor="middle" class="small">3×3 → BN → ReLU → Dropout</text>
+  </g>
+  <path d="M1330,352 L1360,352" class="flow"/>
+
+  <!-- Up 4 -->
+  <g transform="translate(1200, 238)">
+    <rect x="0" y="0" width="130" height="64" class="card dec" fill="url(#grad-dec)"/>
+    <text x="65" y="18" text-anchor="middle" class="label">Up 4</text>
+    <text x="65" y="40" text-anchor="middle" class="small">↑2, concat with f1</text>
+  </g>
+  <path d="M1480,352 L1480,270" class="flow-up"/>
+
+  <!-- Attention gate 4 -->
+  <g transform="translate(1200, 196)">
+    <rect x="0" y="0" width="130" height="44" class="card gate"/>
+    <text x="65" y="18" text-anchor="middle" class="label">Attention Gate</text>
+    <text x="65" y="36" text-anchor="middle" class="small">(CBAM)</text>
+  </g>
+  <path d="M260,360 C520,300 1130,170 1200,214" class="flow-skip"/>
+  <text x="760" y="236" class="muted">skip: f1</text>
+
+  <!-- Dec Conv 4 + Head -->
+  <g transform="translate(1360, 238)">
+    <rect x="0" y="0" width="120" height="64" class="card dec" fill="url(#grad-dec)"/>
+    <text x="60" y="18" text-anchor="middle" class="label">Dec Conv 4</text>
+    <text x="60" y="40" text-anchor="middle" class="small">3×3 → BN → ReLU → Dropout</text>
+  </g>
+  <path d="M1480,270 L1520,270" class="flow"/>
+  <g transform="translate(1530, 250)">
+    <rect x="0" y="0" width="120" height="40" class="card head"/>
+    <text x="60" y="16" text-anchor="middle" class="label">1×1 Conv → 1 channel</text>
+    <text x="60" y="32" text-anchor="middle" class="small">(logits; resize to H×W)</text>
+  </g>
+  <path d="M1650,270 L1700,270" class="flow"/>
+
+  <!-- Output -->
+  <g transform="translate(1700, 240)">
+    <rect x="0" y="0" width="140" height="60" class="card output"/>
+    <text x="70" y="20" text-anchor="middle" class="label">Segmentation</text>
+    <text x="70" y="40" text-anchor="middle" class="small">Nucleus mask</text>
+  </g>
+
+  <!-- Encoder caption box -->
+  <g transform="translate(220, 700)">
+    <rect x="0" y="0" width="620" height="140" class="card enc" fill="#fbfdff"/>
+    <text x="20" y="24" class="label">Encoder options</text>
+    <text x="20" y="48" class="small">• EfficientNet-B6 (1-channel input; ImageNet pretrained if enabled)</text>
+    <text x="20" y="70" class="small">• Custom: Residual blocks with dilations (stage4: r=2, stage5: r=4) and SE in stage5</text>
+    <text x="20" y="94" class="small">Outputs: [f1, f2, f3, f4, f5] with progressively downsampled resolutions</text>
+    <text x="20" y="118" class="small">Channel dims depend on encoder (e.g., Custom: [32, 64, 128, 256, 512])</text>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(900, 700)">
+    <rect x="0" y="0" width="540" height="140" class="card head"/>
+    <text x="20" y="26" class="label">Legend</text>
+    <g transform="translate(20, 42)">
+      <rect x="0" y="-14" width="20" height="14" class="enc"/>
+      <text x="28" y="-4" class="legend">Encoder block</text>
+    </g>
+    <g transform="translate(180, 42)">
+      <rect x="0" y="-14" width="20" height="14" class="dec"/>
+      <text x="28" y="-4" class="legend">Decoder block</text>
+    </g>
+    <g transform="translate(360, 42)">
+      <rect x="0" y="-14" width="20" height="14" class="aspp"/>
+      <text x="28" y="-4" class="legend">ASPP</text>
+    </g>
+    <g transform="translate(20, 82)">
+      <rect x="0" y="-14" width="20" height="14" class="gate"/>
+      <text x="28" y="-4" class="legend">Attention Gate (CBAM-enhanced)</text>
+    </g>
+    <g transform="translate(300, 82)">
+      <path d="M0,0 L40,0" class="flow-skip"/>
+      <text x="48" y="4" class="legend">skip connection</text>
+    </g>
+    <g transform="translate(20, 112)">
+      <path d="M0,0 L40,0" class="flow-up"/>
+      <text x="48" y="4" class="legend">upsample (2×)</text>
+    </g>
+    <g transform="translate(300, 112)">
+      <path d="M0,0 L40,0" class="flow-down"/>
+      <text x="48" y="4" class="legend">downsample</text>
+    </g>
+  </g>
+
+  <!-- Notes -->
+  <text x="740" y="884" text-anchor="middle" class="muted">Decoder stage convs: (3×3 → BN → ReLU → Dropout). Final logits resized to input size via bilinear interpolation.</text>
+</svg>
